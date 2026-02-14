@@ -1,16 +1,16 @@
 namespace BusShuttle;
 
-public class DataManager {
-
+public class DataManager
+{
     FileSaver fileSaver;
 
     public List<Loop> Loops { get; }
     public List<Stop> Stops { get; }
     public List<Driver> Drivers { get; }
-    public List<PassengerData> PassengerData { get; }
+    public List<PassengerData> PassengerData { get; set; }
 
-    public DataManager() {
-
+    public DataManager()
+    {
         fileSaver = new FileSaver("passenger-data.txt");
 
         Loops = new List<Loop>();
@@ -19,63 +19,96 @@ public class DataManager {
         Loops.Add(new Loop("Blue"));
 
         Stops = new List<Stop>();
-        var stopsFileContent = File.ReadAllLines("stops.txt");
+        Stops.Add(new Stop("Music"));
+        Stops.Add(new Stop("Tower"));
+        Stops.Add(new Stop("Oakwood"));
+        Stops.Add(new Stop("Anthony"));
+        Stops.Add(new Stop("Letterman"));
 
-        foreach(var stopName in stopsFileContent) {
-            Stops.Add(new Stop(stopName));
-        }
-        
         Loops[0].Stops.Add(Stops[0]);
         Loops[0].Stops.Add(Stops[1]);
         Loops[0].Stops.Add(Stops[2]);
         Loops[0].Stops.Add(Stops[3]);
         Loops[0].Stops.Add(Stops[4]);
 
-        Drivers = new List<Driver>();
-        Drivers.Add(new Driver("Huseyin Ergin"));
-        Drivers.Add(new Driver("Jane Doe"));
+        Drivers = LoadDrivers(); 
+        if (Drivers.Count == 0)
+        {
+            Drivers.Add(new Driver("Luke Skywalker"));
+            Drivers.Add(new Driver("Han Solo"));
+        }
 
         PassengerData = new List<PassengerData>();
-
-        if(File.Exists("passenger-data.txt")) {
+        if (File.Exists("passenger-data.txt")){
             var passengerFileContent = File.ReadAllLines("passenger-data.txt");
-            foreach(var line in passengerFileContent) {
-                var splitted = line.Split(":",StringSplitOptions.RemoveEmptyEntries);
-                var driverName = splitted[0];
-                var driver = new Driver(driverName);
-
-                var loopName= splitted[1];
-                var loop = new Loop(loopName);
-
-                var stopName = splitted[2];
-                var stop = new Stop(stopName);
-
-                var boarded = int.Parse(splitted[3]);
-
-                PassengerData.Add(new PassengerData(boarded,stop,loop,driver));
+            foreach (var line in passengerFileContent){
+                var splitted = line.Split(':', StringSplitOptions.RemoveEmptyEntries);
+                if (splitted.Length == 4)
+                {
+                    var driver = new Driver(splitted[0]);
+                    var loop = new Loop(splitted[1]);
+                    var stop = new Stop(splitted[2]);
+                    int boarded = int.Parse(splitted[3]);
+                    
+                    PassengerData.Add(new PassengerData(boarded, stop, loop, driver));
+                }
             }
         }
     }
 
-    public void AddNewPassengerData(PassengerData data) {
+    public void AddNewPassengerData(PassengerData data)
+    {
         this.PassengerData.Add(data);
         this.fileSaver.AppendData(data);
     }
-
-    public void SynchronizeStops() {
-        File.Delete("stops.txt");
-        foreach(var stop in Stops) {
-            File.AppendAllText("stops.txt",stop.Name+Environment.NewLine);
-        }
-    }
-
-    public void AddStop(Stop stop) {
+    
+    public void AddStop(Stop stop)
+    {
         Stops.Add(stop);
-        SynchronizeStops();
+        FileSaver.SaveStops(Stops); 
     }
 
-    public void RemoveStop(Stop stop) {
-        Stops.Remove(stop);
-        SynchronizeStops();
+    public void RemoveStop(Stop stop)
+    {
+        var stopToRemove = Stops.Find(s => s.Name == stop.Name);
+        if (stopToRemove != null)
+        {
+            Stops.Remove(stopToRemove);
+            FileSaver.SaveStops(Stops);
+        }
+    } 
+
+    public void AddDriver(string driverName)
+    {
+        var driver = new Driver(driverName);
+        Drivers.Add(driver);
+        FileSaver.SaveDrivers(Drivers);
+    }
+
+    private List<Driver> LoadDrivers()
+    {
+        var drivers = new List<Driver>();
+        if (File.Exists("drivers.txt"))
+        {
+            var lines = File.ReadAllLines("drivers.txt");
+            foreach (var line in lines)
+            {
+                if (!string.IsNullOrWhiteSpace(line))
+                {
+                    drivers.Add(new Driver(line));
+                }
+            }
+        }
+        return drivers;
+    }
+
+    public void RemoveDriver(Driver driver)
+    {
+        var findDriver = Drivers.Find(d => d.Name == driver.Name);
+        if (findDriver != null)
+        {
+            Drivers.Remove(findDriver);
+            FileSaver.SaveDrivers(Drivers);
+        }
     }
 }

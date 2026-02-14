@@ -1,109 +1,126 @@
-namespace BusShuttle;
-
 using Spectre.Console;
 
+namespace BusShuttle;
 
-public class ConsoleUI {
+public class ConsoleUI
+{
     DataManager dataManager;
 
-    public ConsoleUI() {
+    public ConsoleUI()
+    {
         dataManager = new DataManager();
     }
 
-    public void Show() {
-        
+    public void Show()
+    {
         var mode = AnsiConsole.Prompt(
-				            new SelectionPrompt<string>()
-				                .Title("Please select mode")
-				                .AddChoices(new[] {
-				                    "driver","manager"
-				                }));
+            new SelectionPrompt<string>()
+                .Title("Please select mode")
+                .AddChoices(new[] { "driver", "manager" }));
 
-
-        if(mode=="driver") {
-
+        if (mode == "driver")
+        {
             var selectedDriver = AnsiConsole.Prompt(
-				            new SelectionPrompt<Driver>()
-				                .Title("Select a driver")
-				                .AddChoices(dataManager.Drivers));
-            Console.WriteLine("Now you are driving as "+selectedDriver.Name);
+                new SelectionPrompt<Driver>()
+                    .Title("Select a driver")
+                    .AddChoices(dataManager.Drivers));
 
+            Console.WriteLine("Now you are driving as " + selectedDriver.Name);
 
             Loop selectedLoop = AnsiConsole.Prompt(
-				            new SelectionPrompt<Loop>()
-				                .Title("Select a loop")
-				                .AddChoices(dataManager.Loops));
-            Console.WriteLine("You selected "+selectedLoop.Name+" loop!");
+                new SelectionPrompt<Loop>()
+                    .Title("Select a loop")
+                    .AddChoices(dataManager.Loops));
+
+            Console.WriteLine("You selected " + selectedLoop.Name + " loop!");
 
             string command;
-
-            do {
+            do
+            {
                 Stop selectedStop = AnsiConsole.Prompt(
-				            new SelectionPrompt<Stop>()
-				                .Title("Select a stop")
-				                .AddChoices(selectedLoop.Stops));
-                Console.WriteLine("You selected "+selectedStop.Name+" stop!");
+                    new SelectionPrompt<Stop>()
+                        .Title("Select a stop")
+                        .AddChoices(selectedLoop.Stops));
 
-                int boarded = AnsiConsole.Prompt(new TextPrompt<int>("Enter number of boarded passengers:"));
+                Console.WriteLine("You selected " + selectedStop.Name + " stop!");
+
+                int boarded = AnsiConsole.Ask<int>("Enter the boarded number: ");
 
                 PassengerData data = new PassengerData(boarded, selectedStop, selectedLoop, selectedDriver);
-
                 dataManager.AddNewPassengerData(data);
 
                 command = AnsiConsole.Prompt(
-				                    new SelectionPrompt<string>()
-				                        .Title("What's next?")
-				                        .AddChoices(new[] {
-				                            "continue","end"
-				                        }));
+                    new SelectionPrompt<string>()
+                        .Title("What's next?")
+                        .AddChoices(new[] { "continue", "end" }));
 
-
-            } while(command!="end");
-
-        } else if(mode=="manager") {
-
+            } while (command != "end");
+        }
+        else if (mode == "manager")
+        {
             string command;
-            do {
-                
+            do
+            {
                 command = AnsiConsole.Prompt(
-				                    new SelectionPrompt<string>()
-				                        .Title("What do you want to do?")
-				                        .AddChoices(new[] {
-				                            "show busiest stop","add stop","delete stop", "list stops", "end"
-				                        }));
+                    new SelectionPrompt<string>()
+                        .Title("What do you want to do?")
+                        .AddChoices(new[] { "show busiest stop", "add stop", "delete stop", "list stops", "add driver", "remove driver", "end" }));
 
-                if(command=="add stop") {
-                    var newStopName = AnsiConsole.Prompt(new TextPrompt<string>("Enter new stop name:"));
+                if (command == "add stop")
+                {
+                    var newStopName = AnsiConsole.Ask<string>("Enter a new stop name:");
                     dataManager.AddStop(new Stop(newStopName));
-                } else if(command=="delete stop") {
-                    Stop selectedStop = AnsiConsole.Prompt(
-				            new SelectionPrompt<Stop>()
-				                .Title("Select a stop")
-				                .AddChoices(dataManager.Stops));
-                    dataManager.RemoveStop(selectedStop);
-                } else if(command=="list stops") {
+                }
+                else if (command == "delete stop")
+                {
+                    var stopToDelete = AnsiConsole.Prompt(
+                        new SelectionPrompt<Stop>()
+                            .Title("Select a stop to delete:")
+                            .AddChoices(dataManager.Stops));
+                    dataManager.RemoveStop(stopToDelete);
+                }
+                else if (command == "list stops")
+                {
                     var table = new Table();
-
                     table.AddColumn("Stop Name");
-
-                    foreach(var stop in dataManager.Stops) {
+                    foreach (var stop in dataManager.Stops)
+                    {
                         table.AddRow(stop.Name);
                     }
                     AnsiConsole.Write(table);
-
-                } else if(command=="show busiest stop") {
+                }
+                else if (command == "show busiest stop")
+                {
                     var result = Reporter.FindBusiestStop(dataManager.PassengerData);
-                    Console.WriteLine("The busiest stop is: "+result.Name);
+                    Console.WriteLine("The busiest stop is: " + result.Name);
+                }
+                else if (command == "add driver")
+                {
+                    var newDriverName = AnsiConsole.Ask<string>("Enter the new driver name:");
+                    dataManager.AddDriver(newDriverName);
+                    Console.WriteLine($"Driver {newDriverName} is added!");
+                }
+                
+                else if (command == "remove driver")
+                {
+                var driverToRemove = AnsiConsole.Prompt(
+                        new SelectionPrompt<Driver>()
+                        .Title("Select a driver to remove:")
+                        .AddChoices(dataManager.Drivers));
+
+                dataManager.RemoveDriver(driverToRemove);
+                AnsiConsole.MarkupLine($"Driver {driverToRemove.Name} is removed!");
                 }
 
 
-            } while(command!="end");
-
+            } while (command != "end");
         }
     }
 
-    public static string AskForInput(string message) {
+    public static string AskForInput(string message)
+    {
         Console.Write(message);
         return Console.ReadLine();
     }
+
 }
